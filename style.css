@@ -198,15 +198,36 @@ h1, h2, h3, p { margin: 0; }
   .hero::before { background: linear-gradient(90deg, #35090fe8, #35090f82 58%, #35090f16); }
   .envelope-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 550px) and (max-height: 620px) {
+  .hero { min-height: clamp(94px, 21svh, 132px); }
+  .hero-stars { display: none; }
+  .envelope-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding-block: 6px;
+  }
+  .private-envelope .letter { flex: 0 0 min(41px, 35%); margin: 0; }
+}
 @media (max-height: 525px) {
   .hero-stars { display: none; }
-  .envelope-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-height: 495px) and (min-width: 550px) {
   .shell { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: stretch; }
   .hero { background-position: 64% center; }
   .hero-copy { padding-inline: clamp(18px, 3vw, 40px); }
   .hero h1 em { display: block; }
+}
+@media (max-height: 450px) and (max-width: 549px) {
+  .shell { padding-block: 6px; gap: 7px; }
+  .hero { min-height: 76px; }
+  .hero p { display: none; }
+  .card { padding-block: 8px; }
+  .envelope-grid { margin-block: 7px; }
+  .envelope-tile { padding-block: 4px; }
+  .private-envelope p { margin-top: 4px; }
+  .private-envelope .recipient-name { font-size: 28px; }
 }
 @media (max-height: 350px) {
   .card { padding-block: 8px; }
