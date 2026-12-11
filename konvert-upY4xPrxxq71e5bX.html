@@ -9,8 +9,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="envelope-api" content="https://ladies-secret-santa-9r4k.sofy1991.chatgpt.site">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://ladies-secret-santa-9r4k.sofy1991.chatgpt.site; base-uri 'none'; object-src 'none'; form-action 'none'">
-  <link rel="stylesheet" href="./style.css">
-  <script src="./page.js" defer></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script src="./page.js?v=2" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -26,9 +26,27 @@
         <p>Узнай, для кого ты готовишь подарок.</p>
       </div>
     </section>
-    <section class="card private-envelope" aria-labelledby="envelope-title" data-state="loading">
-      <div class="letter" aria-hidden="true"><span>✦</span></div>
-      <h2 id="envelope-title" tabindex="-1">Твой конверт</h2>
+    <section class="card private-envelope" aria-labelledby="envelopes-title" data-state="loading">
+      <h2 id="envelopes-title">Конверты участниц</h2>
+      <ul class="envelope-grid">
+        <li class="envelope-tile" data-owner="Юлия">
+          <span class="letter" aria-hidden="true"><span>✦</span></span>
+          <strong>Юлия</strong>
+        </li>
+        <li class="envelope-tile" data-owner="Софья">
+          <span class="letter" aria-hidden="true"><span>✦</span></span>
+          <strong>Софья</strong>
+        </li>
+        <li class="envelope-tile" data-owner="Екатерина">
+          <span class="letter" aria-hidden="true"><span>✦</span></span>
+          <strong>Екатерина</strong>
+        </li>
+        <li class="envelope-tile" data-owner="Елена">
+          <span class="letter" aria-hidden="true"><span>✦</span></span>
+          <strong>Елена</strong>
+        </li>
+      </ul>
+      <h3 id="envelope-title" tabindex="-1">Твой конверт</h3>
       <p class="recipient-name" id="recipient" tabindex="-1" hidden></p>
       <p id="envelope-message" role="status">Загружаем конверт…</p>
       <button type="button" class="primary" id="envelope-action" hidden>Открыть конверт</button>

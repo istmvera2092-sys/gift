@@ -1,17 +1,25 @@
 'use strict';
 
 const card = document.querySelector('.private-envelope');
+const tiles = [...card.querySelectorAll('.envelope-tile')];
 const heading = document.querySelector('#envelope-title');
 const message = document.querySelector('#envelope-message');
 const recipient = document.querySelector('#recipient');
 const button = document.querySelector('#envelope-action');
-const id = /^\/konvert\/([A-Za-z0-9_-]{16})\/?$/.exec(location.pathname)?.[1]
-  ?? /\/konvert-([A-Za-z0-9_-]{16})\.html$/.exec(location.pathname)?.[1];
-const key = location.hash.slice(1);
-const api = document.querySelector('meta[name="envelope-api"]')?.content ?? '';
-let owner;
-let attempt;
+const api = document.querySelector('meta[name="envelope-api"]').content;
+const hash = location.hash.slice(1);
+const sharedLink = /^([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{32})$/.exec(hash);
+const legacyLink = /\/konvert-([A-Za-z0-9_-]{16})\.html$/.exec(location.pathname);
+const id = sharedLink?.[1] ?? legacyLink?.[1];
+const key = sharedLink?.[2] ?? hash;
+const attemptStorageKey = 'ladies-secret-santa:gift:pending:' + id;
+let pendingInMemory;
+let useBrowserStorage = true;
 let action;
+
+if (legacyLink && /^[A-Za-z0-9_-]{32}$/.test(key)) {
+  history.replaceState(null, '', './#' + id + '.' + key);
+}
 
 function show(state, title, copy, buttonLabel, nextAction) {
   card.dataset.state = state;
@@ -23,15 +31,44 @@ function show(state, title, copy, buttonLabel, nextAction) {
 }
 
 async function request(operation, details = {}) {
-  const response = await fetch(api + '/api/envelope/' + operation, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id, key, ...details }),
-  });
-  if (response.status === 404) return null;
-  if (response.status === 409) return { opened: true };
-  if (!response.ok) throw new Error('Request failed');
-  return response.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(api + '/api/envelope/' + operation, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, key, ...details }),
+      signal: controller.signal,
+    });
+    if (response.status === 404) return null;
+    if (response.status === 409) return { opened: true };
+    if (!response.ok) throw new Error('Request failed');
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function pendingAttempt() {
+  if (useBrowserStorage) {
+    try {
+      return localStorage.getItem(attemptStorageKey);
+    } catch {
+      useBrowserStorage = false;
+    }
+  }
+  return pendingInMemory;
+}
+
+function rememberAttempt(value) {
+  pendingInMemory = value;
+  if (!useBrowserStorage) return;
+  try {
+    if (value) localStorage.setItem(attemptStorageKey, value);
+    else localStorage.removeItem(attemptStorageKey);
+  } catch {
+    useBrowserStorage = false;
+  }
 }
 
 function showOpened() {
@@ -52,31 +89,47 @@ async function loadEnvelope() {
       show('invalid', 'Конверт не найден', 'Проверь, что открыла персональную ссылку целиком.');
       return;
     }
-    owner = data.owner;
-    if (data.opened) {
+    const owner = data.owner;
+    tiles.forEach(tile => { tile.classList.toggle('is-personal', tile.dataset.owner === owner); });
+    const pending = pendingAttempt();
+    if (data.opened && !pending) {
       showOpened();
       return;
     }
-    show('ready', owner + ', это твой конверт', 'Открыть конверт можно один раз. Запомни имя после открытия.', 'Открыть конверт', openEnvelope);
+    if (pending) {
+      show('ready', owner + ', твой конверт', 'Если имя не загрузилось, здесь можно продолжить попытку.', 'Продолжить открытие', openEnvelope);
+      return;
+    }
+    show('ready', owner + ', твой конверт', 'Запомни имя после открытия. Конверт открывается один раз.', 'Открыть конверт', openEnvelope);
   } catch {
-    show('error', 'Конверт не загрузился', 'Проверь подключение к интернету и попробуй снова.', 'Повторить', loadEnvelope);
+    show('error', 'Конверт не загрузился', 'Проверь интернет и повтори загрузку.', 'Повторить', loadEnvelope);
   }
 }
 
+async function revealEnvelope() {
+  const attempt = pendingAttempt() ?? crypto.randomUUID();
+  rememberAttempt(attempt);
+  const data = await request('open', { attempt });
+  if (!data || data.opened) {
+    rememberAttempt(null);
+    showOpened();
+    return;
+  }
+  if (typeof data.recipient !== 'string' || !data.recipient) throw new Error('Missing recipient');
+
+  recipient.textContent = data.recipient;
+  recipient.hidden = false;
+  show('revealed', 'Ты готовишь подарок для', 'Запомни имя и скрой его, когда закончишь.', 'Скрыть имя', showOpened);
+  rememberAttempt(null);
+  recipient.focus();
+}
+
 async function openEnvelope() {
-  attempt ??= crypto.randomUUID();
   try {
-    const data = await request('open', { attempt });
-    if (!data || data.opened) {
-      showOpened();
-      return;
-    }
-    recipient.textContent = data.recipient;
-    recipient.hidden = false;
-    show('revealed', 'Ты готовишь подарок для', 'Запомни имя и скрой его, когда закончишь.', 'Скрыть имя', showOpened);
-    recipient.focus();
+    if (navigator.locks) await navigator.locks.request(attemptStorageKey, revealEnvelope);
+    else await revealEnvelope();
   } catch {
-    show('error', 'Не удалось открыть конверт', 'Попробуй ещё раз. Имя в конверте останется тем же.', 'Повторить', openEnvelope);
+    show('error', 'Имя не загрузилось', 'Проверь интернет и повтори открытие в этом браузере.', 'Повторить открытие', openEnvelope);
   }
 }
 
@@ -90,6 +143,7 @@ button.addEventListener('click', async () => {
   }
 });
 loadEnvelope();
+window.addEventListener('hashchange', () => location.reload());
 window.addEventListener('pagehide', () => {
   if (card.dataset.state === 'revealed') showOpened();
 });

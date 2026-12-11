@@ -152,18 +152,18 @@ main { padding-top: 26px; }
 }
 
 .private-envelope {
-  max-width: 660px;
+  max-width: 840px;
   margin: 25px auto 0;
   text-align: center;
   padding-block: 36px;
 }
 .private-envelope .letter {
-  width: 128px;
-  height: 85px;
+  width: min(94px, 100%);
+  height: 64px;
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  margin: 0 auto 24px;
+  margin: 0 auto 10px;
   display: grid;
   place-items: center;
   border-radius: 9px;
@@ -175,9 +175,9 @@ main { padding-top: 26px; }
   content: '';
   position: absolute;
   z-index: -1;
-  width: 102px;
-  height: 102px;
-  top: -64px;
+  width: 75px;
+  height: 75px;
+  top: -47px;
   transform: rotate(45deg);
   border: 1px solid #ce8d7b;
   border-radius: 8px;
@@ -187,16 +187,42 @@ main { padding-top: 26px; }
 .letter span {
   display: grid;
   place-items: center;
-  margin-top: 21px;
-  width: 30px;
-  height: 30px;
+  margin-top: 16px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   border: 1px solid #e8bc83;
   color: #ffe4ad;
   background: #9c4a49;
   font-size: 15px;
 }
-.private-envelope[data-state="opened"] .letter { opacity: .63; }
+.envelope-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.envelope-tile {
+  padding: 14px 8px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.envelope-tile .letter { opacity: .65; }
+.envelope-tile.is-personal {
+  border-color: #b06071;
+  background: #faede4;
+  color: var(--wine-dark);
+}
+.envelope-tile.is-personal .letter { opacity: 1; }
+.private-envelope h3 {
+  margin: 0;
+  color: var(--wine);
+  font: 400 clamp(23px, 4vw, 29px)/1.2 var(--serif);
+}
 .private-envelope p {
   margin-top: 13px;
   color: var(--muted);
@@ -211,6 +237,7 @@ main { padding-top: 26px; }
 .private-envelope .primary { margin-top: 22px; min-width: min(220px, 100%); font-size: 16px; }
 @media (max-width: 680px) {
   .private-envelope { margin-top: 16px; padding-block: 28px; }
+  .envelope-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 850px) {
